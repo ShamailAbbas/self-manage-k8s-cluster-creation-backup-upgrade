@@ -18,5 +18,5 @@ variable "my_ip" {
 }
 
 variable "worker_count" {
-  default = 3
+  default = 1
 }

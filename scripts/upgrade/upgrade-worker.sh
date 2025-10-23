@@ -1,15 +1,16 @@
 #!/bin/bash
 set -e
 
-FROM_VERSION="v1.31"
-TARGET_VERSION="v1.32"
-TARGET_FULL="1.32.9"   # Replace with the latest patch version for 1.32
-PACKAGE_VERSION="1.32.9-*"  # Wildcard to get latest build of this version
+FROM_VERSION="v1.30"
+TARGET_VERSION="v1.31"
+TARGET_FULL="1.31.9"
+PACKAGE_VERSION="1.31.9-*"
 
 # -----------------------------
 # STEP 1: Drain node (do this from master before SSH)
 # -----------------------------
 # kubectl drain <worker-node-name> --ignore-daemonsets --delete-emptydir-data
+# kubectl drain ip-10-0-2-29 --ignore-daemonsets --delete-emptydir-data
 
 # -----------------------------
 # STEP 2: Update repo
@@ -32,8 +33,13 @@ sudo apt-get update
 # STEP 3: Upgrade kubeadm
 # -----------------------------
 
+echo "⬆️ Unholding kubeadm..."
+sudo apt-mark unhold kubeadm || true
+
 echo "⬆️ Upgrading kubeadm..."
-sudo apt-get install -y kubeadm=${PACKAGE_VERSION} --allow-downgrades --allow-change-held-packages
+sudo apt-get install -y kubeadm=${PACKAGE_VERSION}
+
+echo "📌 Holding kubeadm again..."
 sudo apt-mark hold kubeadm
 
 echo "✅ kubeadm upgraded successfully."
@@ -47,8 +53,13 @@ sudo kubeadm upgrade node
 # -----------------------------
 # STEP 5: Upgrade kubelet + kubectl
 # -----------------------------
+echo "⬆️ Unholding kubelet and kubectl..."
+sudo apt-mark unhold kubelet kubectl || true
+
 echo "📦 Upgrading kubelet and kubectl..."
-sudo apt-get install -y kubelet=${PACKAGE_VERSION} kubectl=${PACKAGE_VERSION} --allow-downgrades --allow-change-held-packages
+sudo apt-get install -y kubelet=${PACKAGE_VERSION} kubectl=${PACKAGE_VERSION}
+
+echo "📌 Holding kubelet and kubectl again..."
 sudo apt-mark hold kubelet kubectl
 
 sudo systemctl daemon-reload
